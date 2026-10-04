@@ -1,9 +1,11 @@
-// Supabase Edge Function: career-search (STREAMING)
+// Supabase Edge Function: career-search (STREAMING + Upstash + plan-based rate limit)
 // Deploy: supabase functions deploy career-search --project-ref xdmofpfxykrxneybdeal
 // Provider: Airouter.in → DeepSeek V3.2 with real-time streaming
+// Rate limit: Upstash Redis (persistent). Free = 2/min, Paid = 5/min.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { Redis } from 'https://esm.sh/@upstash/redis@1.34.3';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,15 +13,63 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const RATE_LIMIT_MAX = 10;
-const rateLimitMap = new Map();
+// ── Rate limit config (plan-based) ──
+const RATE_LIMIT_WINDOW_SEC = 60;
+const RATE_LIMIT_FREE = 2;   // Free users: 2 per minute
+const RATE_LIMIT_PAID = 5;   // Paid users: 5 per minute
 
-function isRateLimited(userId) {
+// ── AI timeout: 85 seconds ──
+const AI_TIMEOUT_MS = 85000;
+
+// ── Upstash Redis client (lazy init) ──
+let redis = null;
+function getRedis() {
+  if (redis) return redis;
+  const url = Deno.env.get('UPSTASH_REDIS_REST_URL');
+  const token = Deno.env.get('UPSTASH_REDIS_REST_TOKEN');
+  if (!url || !token) {
+    console.error('[rate-limit] Upstash credentials missing');
+    return null;
+  }
+  redis = new Redis({ url, token });
+  return redis;
+}
+
+/**
+ * Persistent rate limit using Upstash Redis (fixed-window).
+ * Limit depends on user plan: free = 2/min, paid = 5/min.
+ */
+async function isRateLimited(userId, plan) {
+  const limit = plan === 'free' ? RATE_LIMIT_FREE : RATE_LIMIT_PAID;
+  const client = getRedis();
+
+  if (!client) {
+    return isRateLimitedInMemory(userId, limit);
+  }
+
+  try {
+    const windowKey = Math.floor(Date.now() / 1000 / RATE_LIMIT_WINDOW_SEC);
+    const key = `rl:${userId}:${windowKey}`;
+
+    const count = await client.incr(key);
+    if (count === 1) {
+      await client.expire(key, RATE_LIMIT_WINDOW_SEC * 2);
+    }
+
+    return count > limit;
+  } catch (err) {
+    console.error('[rate-limit] Upstash error, falling back to in-memory:', err);
+    return isRateLimitedInMemory(userId, limit);
+  }
+}
+
+// ── In-memory fallback (only used if Upstash is unreachable) ──
+const rateLimitMap = new Map();
+function isRateLimitedInMemory(userId, limit) {
   const now = Date.now();
   const timestamps = rateLimitMap.get(userId) || [];
-  const recent = timestamps.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
-  if (recent.length >= RATE_LIMIT_MAX) return true;
+  const recent = timestamps.filter((t) => now - t < RATE_LIMIT_WINDOW_SEC * 1000);
+  if (recent.length >= limit) return true;
   recent.push(now);
   rateLimitMap.set(userId, recent);
   return false;
@@ -59,26 +109,7 @@ serve(async (req) => {
       });
     }
 
-    // ── 2. Rate limit ──
-    if (isRateLimited(user.id)) {
-      return new Response(JSON.stringify({ error: 'Too many requests. Please wait a moment.' }), {
-        status: 429,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    // ── 3. Parse request body ──
-    const { prompt, query } = await req.json();
-    const userQuery = prompt || query;
-
-    if (!userQuery) {
-      return new Response(JSON.stringify({ error: 'Missing prompt or query' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    // ── 4. Fetch and deduct credits ──
+    // ── 2. Fetch credit row (needed for plan + balance) ──
     serviceClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -100,6 +131,33 @@ serve(async (req) => {
     creditRow = fetchedCredit;
     currentBalance = Number(creditRow.balance ?? creditRow.credits_remaining ?? 0);
 
+    // ── 3. Rate limit (plan-based) ──
+    if (await isRateLimited(user.id, creditRow.plan)) {
+      const message = creditRow.plan === 'free'
+        ? 'Free users are limited to 2 requests per minute. Please wait or upgrade for higher limits.'
+        : 'Too many requests. Please wait a minute and try again.';
+
+      return new Response(JSON.stringify({
+        error: 'rate_limited',
+        message,
+      }), {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // ── 4. Parse request body ──
+    const { prompt, query } = await req.json();
+    const userQuery = prompt || query;
+
+    if (!userQuery) {
+      return new Response(JSON.stringify({ error: 'Missing prompt or query' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // ── 5. Check balance ──
     if (currentBalance < 1) {
       return new Response(JSON.stringify({
         error: 'out_of_credits',
@@ -111,6 +169,7 @@ serve(async (req) => {
       });
     }
 
+    // ── 6. Deduct 1 credit ──
     const newBalance = currentBalance - 1;
     const { error: updateError } = await serviceClient
       .from('user_credits')
@@ -131,7 +190,7 @@ serve(async (req) => {
 
     creditsDeducted = true;
 
-    // ── 5. Get AI key ──
+    // ── 7. Get AI key ──
     const airouterKey = Deno.env.get('AIROUTER_API_KEY');
     if (!airouterKey) {
       await serviceClient
@@ -149,11 +208,11 @@ serve(async (req) => {
       });
     }
 
-    console.log('[career-search] Starting streaming call to Airouter...');
+    console.log(`[career-search] Streaming for ${creditRow.plan} user...`);
 
-    // ── 6. Stream from Airouter ──
+    // ── 8. Stream from Airouter ──
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 85000);
+    const timeoutId = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
 
     let aiRes;
     try {
@@ -203,7 +262,6 @@ If you don't know a specific number, say "The data is uncertain, but typically r
     if (!aiRes.ok || !aiRes.body) {
       console.error('[career-search] Airouter error:', aiRes.status);
 
-      // Refund
       await serviceClient
         .from('user_credits')
         .update({
@@ -223,16 +281,14 @@ If you don't know a specific number, say "The data is uncertain, but typically r
       });
     }
 
-    // ── 7. Transform and stream the response ──
+    // ── 9. Transform and stream response ──
     const { readable, writable } = new TransformStream();
     const writer = writable.getWriter();
     const encoder = new TextEncoder();
 
-    // Send credit info as the first SSE event
     const creditEvent = `event: credits\ndata: ${JSON.stringify({ credits_remaining: newBalance, plan: creditRow.plan })}\n\n`;
     writer.write(encoder.encode(creditEvent));
 
-    // Pipe Airouter's SSE chunks directly to the client
     const reader = aiRes.body.getReader();
     const decoder = new TextDecoder();
 
@@ -260,9 +316,7 @@ If you don't know a specific number, say "The data is uncertain, but typically r
                 if (content) {
                   writer.write(encoder.encode(`event: token\ndata: ${JSON.stringify({ text: content })}\n\n`));
                 }
-              } catch (e) {
-                // Ignore malformed chunks
-              }
+              } catch (e) {}
             }
           }
         }
@@ -289,7 +343,6 @@ If you don't know a specific number, say "The data is uncertain, but typically r
   } catch (err) {
     console.error('[career-search] Error:', err);
 
-    // Refund if credits were deducted
     if (creditsDeducted && serviceClient && creditRow) {
       try {
         await serviceClient
