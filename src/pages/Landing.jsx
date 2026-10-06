@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { redirectToLogin } from "@/lib/auth";
 import LandingNav from "@/components/landing/LandingNav";
 import HeroSection from "@/components/landing/HeroSection";
@@ -11,7 +11,7 @@ import GuaranteeBadge from "@/components/landing/GuaranteeBadge";
 import FinalCTA from "@/components/landing/FinalCTA";
 import LandingFooter from "@/components/landing/LandingFooter";
 import MobileStickyBar from "@/components/landing/MobileStickyBar";
-import InstructionsPopup, { shouldShowInstructions } from "@/components/InstructionsPopup";
+import InstructionsPopup from "@/components/InstructionsPopup";
 
 export default function Landing() {
   const [quizAnswers, setQuizAnswers] = useState({});
@@ -22,15 +22,8 @@ export default function Landing() {
   // ── Detect if running inside Capacitor native app ──
   const isApp = typeof window !== "undefined" && window.Capacitor?.isNativePlatform?.() === true;
 
-  // ── Show instructions popup on first app open ──
-  useEffect(() => {
-    if (!isApp) return;
-    let mounted = true;
-    shouldShowInstructions().then((should) => {
-      if (mounted && should) setShowInstructions(true);
-    });
-    return () => { mounted = false; };
-  }, [isApp]);
+  // NOTE: Auto-popup on first launch removed intentionally.
+  // InstructionsPopup opens only when user taps the Info button.
 
   const handleAnswer = (answer) => {
     const newAnswers = { ...quizAnswers, [quizStep - 1]: answer };
@@ -55,11 +48,17 @@ export default function Landing() {
     document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const openInstructions = () => setShowInstructions(true);
+
   return (
     <div className="min-h-screen bg-black text-white overflow-x-hidden w-full">
-      <LandingNav onLogin={handleLogin} onScrollToPricing={scrollToPricing} isApp={isApp} />
+      <LandingNav 
+        onLogin={handleLogin} 
+        onScrollToPricing={scrollToPricing} 
+        onInfo={openInstructions}
+        isApp={isApp} 
+      />
 
-      {/* A: Value Headline + Quiz */}
       <HeroSection
         quizStep={quizStep}
         quizStarted={quizStarted}
@@ -69,31 +68,22 @@ export default function Landing() {
         isApp={isApp}
       />
 
-      {/* C: How it Works */}
       <HowItWorks onLogin={handleLogin} isApp={isApp} />
-
-      {/* D: Social Proof */}
       <SocialProof />
-
-      {/* E: Features */}
       <FeaturesGrid />
-
-      {/* F: Sample Careers */}
       <SampleCareers onLogin={handleLogin} isApp={isApp} />
-
-      {/* H: Guarantee */}
       <GuaranteeBadge />
-
-      {/* G: Pricing */}
       <PricingSection onLogin={handleLogin} isApp={isApp} />
-
-      {/* I: Final CTA */}
       <FinalCTA onLogin={handleLogin} isApp={isApp} />
 
       <LandingFooter />
-      <MobileStickyBar onLogin={handleLogin} isApp={isApp} />
+      <MobileStickyBar 
+        onLogin={handleLogin} 
+        onInfo={openInstructions}
+        isApp={isApp} 
+      />
 
-      {/* Instructions popup — only in app, only first open */}
+      {/* Instructions popup — opens only when user taps Info */}
       {showInstructions && <InstructionsPopup onClose={() => setShowInstructions(false)} />}
     </div>
   );
