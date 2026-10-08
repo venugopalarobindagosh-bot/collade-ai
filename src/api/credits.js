@@ -84,5 +84,5 @@ export function creditsStateFromRecord(record) {
 }
 
 export function shouldShowPayments(credits, plan) {
-  return credits <= 100;
+  return true;
 }
