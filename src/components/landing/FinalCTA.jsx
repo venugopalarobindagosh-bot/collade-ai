@@ -15,7 +15,7 @@ export default function FinalCTA({ onLogin, isApp = false }) {
           Stop Guessing Your Future.{" "}
           <span className="bg-gradient-to-r from-yellow-300 to-yellow-500 bg-clip-text text-transparent">Start Planning It.</span>
         </motion.h2>
-        <p className="text-white/50 text-base mb-2">Join 500+ students who found their career path with Collade AI.</p>
+        <p className="text-white/50 text-base mb-2">Join hundreds of students who found their career path with Collade AI.</p>
         <p className="text-white/30 text-sm mb-8">
           {isApp
             ? "Log in with the account you created on colladeai.com."
@@ -31,7 +31,7 @@ export default function FinalCTA({ onLogin, isApp = false }) {
         </button>
 
         <div className="flex flex-wrap justify-center gap-4 mt-6 text-sm text-white/25">
-          {["🔒 No auto-renewal", "💸 No hidden fees", "🔄 7-day refund on unused credits"].map((t) => (
+          {["🔒 No auto-renewal", "💸 No hidden fees", "💳 Secure Razorpay checkout"].map((t) => (
             <span key={t}>{t}</span>
           ))}
         </div>

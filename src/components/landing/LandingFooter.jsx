@@ -12,15 +12,14 @@ export default function LandingFooter() {
             <span className="font-heading font-bold text-white text-sm tracking-tight">Collade AI</span>
           </div>
           <div className="flex flex-wrap justify-center gap-5 text-xs">
-            <a href="mailto:support@collade.ai" className="hover:text-white transition-colors">support@collade.ai</a>
-            <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
-            <a href="#" className="hover:text-white transition-colors">Refund Policy</a>
+            <a href="mailto:arobindan@gmail.com" className="hover:text-white transition-colors">arobindan@gmail.com</a>
+            <a href="/privacy" className="hover:text-white transition-colors">Privacy Policy</a>
+            <a href="/refund-policy" className="hover:text-white transition-colors">Refund & Cancellation Policy</a>
           </div>
         </div>
 
         <div className="flex flex-wrap justify-center gap-4 text-xs text-white/15 mb-5">
-          {["🔒 Secured by Google Sign-In", "💳 Payments via Razorpay", "✅ UPI / Google Pay supported", "🔄 No auto-renewal ever", "💸 7-day refund on unused credits"].map((t) => (
+          {["🔒 Secured by Google Sign-In", "💳 Payments via Razorpay", "✅ UPI / Google Pay supported", "🔄 No auto-renewal ever"].map((t) => (
             <span key={t}>{t}</span>
           ))}
         </div>

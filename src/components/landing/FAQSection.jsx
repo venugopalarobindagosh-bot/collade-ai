@@ -8,7 +8,7 @@ const FAQS = [
   { q: "Can I really get 5 free credits?", a: "Yes! Sign in with Google and get 5 credits immediately. No credit card required. Try before you buy — no strings attached." },
   { q: "Is my data safe?", a: "Absolutely. We use Google Sign-In for security. We never sell or share your personal data. You can read our full Privacy Policy below." },
   { q: "Can I cancel anytime?", a: "Yes. There is no subscription and no auto-renewal. You buy credits once and use them whenever you want — no recurring charges ever." },
-  { q: "What if I'm not satisfied?", a: "Unused credits are refundable within 7 days of purchase. No questions asked. Just email us at support@collade.ai." },
+  { q: "What if I'm not satisfied?", a: "Digital credits are non-refundable once purchased, whether used or unused. However, if your payment was deducted but credits were not added to your account, email us at arobindan@gmail.com and we'll fix it within 48 hours." },
 ];
 
 export default function FAQSection() {

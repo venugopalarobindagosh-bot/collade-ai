@@ -30,6 +30,7 @@ import SuccessPro from './pages/SuccessPro';
 import SuccessUnlimited from './pages/SuccessUnlimited';
 import DeleteAccount from './pages/DeleteAccount';
 import Privacy from './pages/Privacy';
+import RefundPolicy from './pages/RefundPolicy';
 import Success from './pages/Success';
 import Login from './pages/Login';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
@@ -53,7 +54,7 @@ const PageTransition = ({ children }) => (
 );
 
 // Public paths that don't require auth
-const PUBLIC_PATHS = ["/", "/login", "/success", "/success-starter", "/success-pro", "/success-unlimited", "/delete-account", "/privacy"];
+const PUBLIC_PATHS = ["/", "/login", "/success", "/success-starter", "/success-pro", "/success-unlimited", "/delete-account", "/privacy", "/refund-policy"];
 
 const AppRoutes = () => {
   const location = useLocation();
@@ -82,19 +83,20 @@ const AppRoutes = () => {
         } />
         <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
         <Route path="/success" element={<PageTransition><Success /></PageTransition>} />
-        <Route path="/success-starter" element={<PageTransition><SuccessStarter /></PageTransition>} />
+        <Route path="/success-starter" element={<PageTransition><SuccessStarter /></PageTransition>}/>
         <Route path="/success-pro" element={<PageTransition><SuccessPro /></PageTransition>} />
         <Route path="/success-unlimited" element={<PageTransition><SuccessUnlimited /></PageTransition>} />
         <Route path="/delete-account" element={<DeleteAccount />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/refund-policy" element={<RefundPolicy />} />
 
         {/* Private — all wrapped in sidebar Layout */}
         <Route element={<Layout />}>
           <Route path="/dashboard" element={<PageTransition><Dashboard /></PageTransition>} />
           <Route path="/explore-degrees" element={<PageTransition><ExploreDegrees /></PageTransition>} />
-          <Route path="/explore-topics" element={<PageTransition><ExploreTopics /></PageTransition>} />
+          <Route path="/explore-topics" element={<PageTransition><ExploreTopics /></PageTransition>}/>
           <Route path="/interest-matcher" element={<PageTransition><InterestMatcher /></PageTransition>} />
-          <Route path="/dream-location" element={<PageTransition><DreamLocation /></PageTransition>} />
+          <Route path="/dream-location" element={<PageTransition><DreamLocation /></PageTransition>}/>
           <Route path="/recommendations" element={<PageTransition><Recommendations /></PageTransition>} />
           <Route path="/trends" element={<PageTransition><Trends /></PageTransition>} />
           <Route path="/compare" element={<PageTransition><Compare /></PageTransition>} />
