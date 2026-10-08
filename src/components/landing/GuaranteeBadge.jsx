@@ -5,8 +5,8 @@ export default function GuaranteeBadge() {
         <div className="bg-white/4 border border-white/12 rounded-2xl px-6 py-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left w-full">
           <div className="text-4xl">🔒</div>
           <div>
-            <p className="text-white font-bold text-base">7-Day Refund on Unused Credits</p>
-            <p className="text-white/50 text-sm mt-1">No auto-renewal. Ever. You buy once and use whenever you want — no recurring charges.</p>
+            <p className="text-white font-bold text-base">No Auto-Renewal. Ever.</p>
+            <p className="text-white/50 text-sm mt-1">You buy credits once and use them whenever you want — no recurring charges, no subscriptions.</p>
           </div>
         </div>
       </div>
