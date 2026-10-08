@@ -4,6 +4,8 @@ import { getCurrentUser, signOut, redirectToLogin } from '@/lib/auth';
 
 const AuthContext = createContext();
 
+const AUTH_TIMEOUT_MS = 5000; // 5 second max wait
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -13,7 +15,10 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     checkUserAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async () => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event) => {
+      console.log('[Auth] State change:', event);
+      // Don't re-check on TOKEN_REFRESHED or INITIAL_SESSION
+      if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') return;
       await checkUserAuth();
     });
 
@@ -23,11 +28,28 @@ export const AuthProvider = ({ children }) => {
   const checkUserAuth = async () => {
     try {
       setIsLoadingAuth(true);
-      const currentUser = await getCurrentUser();
-      setUser(currentUser);
-      setIsAuthenticated(!!currentUser);
+
+      // ── RACE: auth check vs 5-second timeout ──
+      const authPromise = getCurrentUser();
+      const timeoutPromise = new Promise((resolve) => {
+        setTimeout(() => resolve('TIMEOUT'), AUTH_TIMEOUT_MS);
+      });
+
+      const result = await Promise.race([authPromise, timeoutPromise]);
+
+      if (result === 'TIMEOUT') {
+        console.warn('[Auth] Auth check timed out — proceeding without user');
+        setUser(null);
+        setIsAuthenticated(false);
+        setIsLoadingAuth(false);
+        setAuthChecked(true);
+        return;
+      }
+
+      setUser(result);
+      setIsAuthenticated(!!result);
     } catch (error) {
-      console.error('User auth check failed:', error);
+      console.error('[Auth] Check failed:', error);
       setUser(null);
       setIsAuthenticated(false);
     } finally {

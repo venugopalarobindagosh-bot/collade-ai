@@ -19,8 +19,14 @@ export async function getCurrentUser() {
 }
 
 export async function isAuthenticated() {
-  const { data: { session } } = await supabase.auth.getSession();
-  return !!session;
+  try {
+    // getSession() reads from local storage — no network call
+    const { data: { session } } = await supabase.auth.getSession();
+    return !!session;
+  } catch (err) {
+    console.error('[Auth] isAuthenticated failed:', err);
+    return false;
+  }
 }
 
 /**

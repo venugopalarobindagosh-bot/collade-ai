@@ -25,8 +25,10 @@ const QUICK_LINKS = [
   { path: "/community", label: "Community", emoji: "👥" },
 ];
 
+const isApp = typeof window !== "undefined" && window.Capacitor?.isNativePlatform?.() === true;
+
 export default function Dashboard() {
-  const { credits_remaining, plan, _loaded, deductCredit, deducting, deductError, showPaymentOptions } = useCredits();
+  const { credits_remaining, plan, _loaded, deductCredit, deducting, deductError, showPaymentOptions} = useCredits();
   const [search, setSearch] = useState("");
   const [searchResult, setSearchResult] = useState(null);
   const [searchError, setSearchError] = useState("");
@@ -84,6 +86,10 @@ RULES: NEVER say "varies". NEVER say "it depends" without specifics. ALWAYS use 
   };
 
   const handleBuy = (planObj) => {
+    if (isApp) {
+      alert("Visit colladeai.com to buy more credits.");
+      return;
+    }
     window.open(planObj.payUrl, "_blank");
   };
 
@@ -122,7 +128,7 @@ RULES: NEVER say "varies". NEVER say "it depends" without specifics. ALWAYS use 
         )}
         {_loaded && credits_remaining === 0 && (
           <div className="mt-3 inline-flex items-center gap-1.5 bg-destructive/10 border border-destructive/20 text-destructive text-xs px-3 py-1.5 rounded-full">
-            <Zap className="h-3 w-3" /> Out of credits — buy more below to continue
+            <Zap className="h-3 w-3" /> Out of credits — visit colladeai.com to buy more
           </div>
         )}
       </motion.div>
@@ -188,7 +194,7 @@ RULES: NEVER say "varies". NEVER say "it depends" without specifics. ALWAYS use 
                   )}
                   <div className="flex items-center gap-3 mb-3">
                     <div className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: p.color + "22" }}>
-                      <Icon className="h-4 w-4" style={{color: p.color }} />
+                      <Icon className="h-4 w-4" style={{ color: p.color }} />
                     </div>
                     <div>
                       <p className="font-semibold text-sm">{p.label}</p>
@@ -203,6 +209,12 @@ RULES: NEVER say "varies". NEVER say "it depends" without specifics. ALWAYS use 
               );
             })}
           </div>
+
+          {isApp && (
+            <p className="mt-3 text-center text-xs text-muted-foreground">
+              Visit <span className="font-semibold">colladeai.com</span> to purchase credits.
+            </p>
+          )}
         </motion.div>
       )}
 

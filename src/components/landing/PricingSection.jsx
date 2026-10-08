@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { CheckCircle2, ExternalLink } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { useState, useEffect } from "react";
 
 const LOCALE_PRICING = {
@@ -60,6 +60,16 @@ const PLANS = [
 export default function PricingSection({ onLogin, isApp = false }) {
   const { pricing, loaded } = usePricing();
 
+  const handleBuy = (plan) => {
+    if (isApp) {
+      // In the app — show a message instead of opening link
+      alert("Visit colladeai.com to buy more credits.");
+      return;
+    }
+    // On the website — open Razorpay
+    window.open(plan.payUrl, "_blank");
+  };
+
   return (
     <section id="pricing" className="w-full py-12 px-4 bg-black border-t border-white/8">
       <div className="max-w-2xl mx-auto">
@@ -69,7 +79,7 @@ export default function PricingSection({ onLogin, isApp = false }) {
           </h2>
           <p className="text-white/40 text-base">
             {isApp
-              ? "Buy credits on colladeai.com — then use them here in the app."
+              ? "Visit colladeai.com to buy credits — then use them here in the app."
               : "No subscriptions. No confusion. Credits never expire."}
           </p>
         </div>
@@ -115,35 +125,17 @@ export default function PricingSection({ onLogin, isApp = false }) {
                     )}
                   </ul>
 
-                  {/* Website button */}
-                  {!isApp && (
-                    <button
-                      onClick={() => window.open(plan.payUrl, "_blank")}
-                      className={`w-full sm:w-auto px-6 py-3.5 rounded-xl font-extrabold text-sm transition-all whitespace-nowrap ${
-                        plan.highlight
-                          ? "bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-300 hover:to-yellow-400 text-black shadow-lg shadow-yellow-400/15"
-                          : "bg-white/6 hover:bg-white/10 text-white/70 border border-white/10"
-                      }`}
-                      style={{ minHeight: 52 }}
-                    >
-                      {plan.cta}
-                    </button>
-                  )}
-
-                  {/* In-app: text-only */}
-                  {isApp && (
-                    <div
-                      className={`w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-sm whitespace-nowrap flex items-center justify-center gap-2 border ${
-                        plan.highlight
-                          ? "border-yellow-400/30 bg-yellow-400/5 text-yellow-400/70"
-                          : "border-white/10 bg-white/3 text-white/40"
-                      }`}
-                      style={{ minHeight: 52 }}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      Buy on colladeai.com
-                    </div>
-                  )}
+                  <button
+                    onClick={() => handleBuy(plan)}
+                    className={`w-full sm:w-auto px-6 py-3.5 rounded-xl font-extrabold text-sm transition-all whitespace-nowrap ${
+                      plan.highlight
+                        ? "bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-300 hover:to-yellow-400 text-black shadow-lg shadow-yellow-400/15"
+                        : "bg-white/6 hover:bg-white/10 text-white/70 border border-white/10"
+                    }`}
+                    style={{ minHeight: 52 }}
+                  >
+                    {plan.cta}
+                  </button>
                 </div>
               </div>
             </motion.div>

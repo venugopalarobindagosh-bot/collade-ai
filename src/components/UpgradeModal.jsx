@@ -55,8 +55,7 @@ export default function UpgradeModal({ onClose, canClose = true }) {
 
   const handleSelect = (plan) => {
     if (isApp) {
-      // In app — cannot open payment link. Just close and tell them.
-      onClose?.();
+      // In app — never open payment link
       return;
     }
     window.open(plan.payUrl, "_blank");
@@ -72,7 +71,7 @@ export default function UpgradeModal({ onClose, canClose = true }) {
             </h2>
             <p className="text-sm text-zinc-400 mt-0.5">
               {isApp
-                ? "Buy credits on colladeai.com, then use them here."
+                ? "Visit colladeai.com to buy more credits, then refresh this app."
                 : credits_remaining <= 0
                   ? "You've used all your credits. Choose a pack to keep going."
                   : "Pick a credit pack to continue with Collade AI"}
@@ -108,9 +107,7 @@ export default function UpgradeModal({ onClose, canClose = true }) {
                     ? "border-purple-500 bg-purple-500/10"
                     : plan.badge === "Best Deal" && !isApp
                       ? "border-amber-500 bg-amber-500/10"
-                      : isApp
-                        ? "border-zinc-700 bg-zinc-800"
-                        : "border-zinc-700 bg-zinc-800"
+                      : "border-zinc-700 bg-zinc-800"
                 }`}
               >
                 {plan.badge && (
@@ -146,7 +143,7 @@ export default function UpgradeModal({ onClose, canClose = true }) {
                   </div>
                 </div>
 
-                {/* In-app hint */}
+                {/* In-app hint — text only, no click */}
                 {isApp && (
                   <div className="mt-3 pt-3 border-t border-zinc-700/50 flex items-center gap-2 text-[11px] text-zinc-500">
                     <ExternalLink className="h-3 w-3" />
