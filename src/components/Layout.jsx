@@ -13,6 +13,7 @@ import WelcomeModal from "./WelcomeModal";
 import SidebarUserCard from "./SidebarUserCard";
 import BottomTabBar from "./BottomTabBar";
 import { useCredits } from "@/hooks/useCredits";
+import LandingFooter from "./landing/LandingFooter";
 
 const navItems = [
   { path: "/dashboard", label: "Home", icon: Home },
@@ -47,7 +48,7 @@ export default function Layout() {
   const handleUpgrade = useCallback(() => setShowUpgrade(true), []);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex fixed left-0 top-0 bottom-0 w-64 flex-col border-r border-border bg-card z-40">
         <div className="p-6">
@@ -114,11 +115,16 @@ export default function Layout() {
 
       {/* Main content */}
       <main
-        className="lg:ml-64 pb-20 lg:pb-0 min-h-screen"
+        className="lg:ml-64 pb-20 lg:pb-0 min-h-screen flex-1 flex flex-col"
         style={{ paddingTop: `calc(3.5rem + env(safe-area-inset-top))` }}
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 w-full flex-1">
           <Outlet />
+        </div>
+
+        {/* Footer — visible on all app pages (privacy, refund, contact) */}
+        <div className="lg:ml-0 mt-auto">
+          <LandingFooter />
         </div>
       </main>
 

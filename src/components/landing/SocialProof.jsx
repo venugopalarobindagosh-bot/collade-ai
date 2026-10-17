@@ -1,9 +1,9 @@
 import { motion } from "framer-motion";
 
 const STATS = [
-  { emoji: "🎯", value: "95%", label: "found a career path they love" },
-  { emoji: "📈", value: "500+", label: "students already enrolled" },
-  { emoji: "💰", value: "2x", label: "higher salary confidence" },
+  { emoji: "🎯", value: "12+", label: "AI career tools available" },
+  { emoji: "📈", value: "40+", label: "students already enrolled" },
+  { emoji: "💰", value: "150+", label: "countries in our degree finder" },
 ];
 
 export default function SocialProof() {
@@ -12,9 +12,9 @@ export default function SocialProof() {
       <div className="max-w-2xl mx-auto">
         <div className="text-center mb-8">
           <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-white mb-2">
-            Students Trust Collade AI
+            Built for the Future
           </h2>
-          <p className="text-white/40 text-base">Real results. No fluff.</p>
+          <p className="text-white/40 text-base">Real data. Real tools. No fluff.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {STATS.map((s, i) => (

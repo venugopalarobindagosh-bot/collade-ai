@@ -190,7 +190,7 @@ export default function HeroSection({ quizStep, quizStarted, onAnswer, onStartQu
         </motion.div>
 
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} className="flex flex-wrap justify-center gap-3 mt-5 text-sm text-white/30">
-          {["✅ 500+ students enrolled", "🔒 Secure Sign-In", "🚫 No subscription ever"].map((t) => (
+          {["✅ 40+ students enrolled", "🔒 Secure Sign-In", "🚫 No subscription ever"].map((t) => (
             <span key={t}>{t}</span>
           ))}
         </motion.div>
