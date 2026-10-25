@@ -37,7 +37,7 @@ const navItems = [
 export default function Layout() {
   const location = useLocation();
   const [showUpgrade, setShowUpgrade] = useState(false);
-  const { credits_remaining, plan, _loaded, showPaymentOptions } = useCredits();
+  const { credits_remaining, plan, _loaded } = useCredits();
 
   useEffect(() => {
     const handler = () => setShowUpgrade(true);
@@ -53,9 +53,7 @@ export default function Layout() {
       <aside className="hidden lg:flex fixed left-0 top-0 bottom-0 w-64 flex-col border-r border-border bg-card z-40">
         <div className="p-6">
           <Link to="/dashboard" className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
-              <Compass className="h-5 w-5 text-primary-foreground" />
-            </div>
+            <img src="/collade-logo.png" alt="Collade AI" className="h-10 w-10 rounded-xl object-cover shadow-sm" />
             <div>
               <h1 className="font-heading text-lg font-bold tracking-tight">Collade AI</h1>
               <p className="text-[10px] text-muted-foreground uppercase tracking-widest">Career Guide</p>
@@ -93,9 +91,7 @@ export default function Layout() {
         style={{ paddingTop: "env(safe-area-inset-top)", height: "calc(3.5rem + env(safe-area-inset-top))" }}
       >
         <Link to="/dashboard" className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-            <Compass className="h-4 w-4 text-primary-foreground" />
-          </div>
+          <img src="/collade-logo.png" alt="Collade AI" className="h-8 w-8 rounded-lg object-cover shadow-sm" />
           <span className="font-heading text-base font-bold">Collade AI</span>
         </Link>
         <div className="flex items-center gap-2">
@@ -122,21 +118,18 @@ export default function Layout() {
           <Outlet />
         </div>
 
-        {/* Footer — visible on all app pages (privacy, refund, contact) */}
+        {/* Footer */}
         <div className="lg:ml-0 mt-auto">
           <LandingFooter />
         </div>
       </main>
 
-      {/* Floating chatbot */}
       <ChatBot onUpgrade={handleUpgrade} />
 
-      {/* Upgrade modal — only when out of credits or user explicitly requests */}
       {(showUpgrade || (_loaded && credits_remaining <= 0 && plan !== "premium")) && (
         <UpgradeModal canClose={credits_remaining > 0 || showUpgrade} onClose={() => setShowUpgrade(false)} />
       )}
 
-      {/* Welcome modal for new users */}
       <WelcomeModal />
     </div>
   );

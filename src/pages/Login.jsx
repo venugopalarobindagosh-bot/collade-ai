@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Compass, Loader2, Mail, Lock, User, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Loader2, Mail, Lock, User, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/api/supabaseClient';
 import { signInWithGoogle, signInWithEmail, signUpWithEmail, isAuthenticated } from '@/lib/auth';
 
@@ -24,7 +24,6 @@ export default function Login() {
 
   const effectiveMode = forceLoginOnly ? 'signin' : mode;
 
-  // ── 1. Initial auth check + listener ──
   useEffect(() => {
     let mounted = true;
 
@@ -54,7 +53,6 @@ export default function Login() {
     };
   }, []);
 
-  // ── 2. Navigate when authed becomes true ──
   useEffect(() => {
     if (authed && !checking) {
       console.log('[Login] Authed — navigating to', redirect);
@@ -62,7 +60,6 @@ export default function Login() {
     }
   }, [authed, checking, redirect, navigate]);
 
-  // ── Loading state ──
   if (checking) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-black">
@@ -93,36 +90,22 @@ export default function Login() {
     try {
       if (effectiveMode === 'signup') {
         const result = await signUpWithEmail(email.trim(), password, fullName.trim());
-
-        // Check if this is a "needs email verification" response
-        // If signup succeeded but no session exists → email verification required
         if (result?.user && !result?.session) {
           setSuccessMessage(
             `Account created! We've sent a verification link to ${email.trim()}. Please check your inbox (and spam folder) and click the link to activate your account.`
           );
           setLoading(false);
-          // Clear the form
           setPassword('');
           setFullName('');
           return;
         }
-
-        // If session exists → email verification is OFF, user is signed in
-        // onAuthStateChange will fire and navigate
-        // If no session and no user → something weird happened
         if (result?.session) {
-          // onAuthStateChange should navigate
           return;
         }
-
-        // Fallback: show something
-        setSuccessMessage(
-          `Account created! Please check ${email.trim()} to continue.`
-        );
+        setSuccessMessage(`Account created! Please check ${email.trim()} to continue.`);
         setLoading(false);
       } else {
         await signInWithEmail(email.trim(), password);
-        // onAuthStateChange + useEffect above will handle navigation
       }
     } catch (err) {
       setError(err.message || 'Something went wrong');
@@ -140,9 +123,7 @@ export default function Login() {
     <div className="min-h-screen bg-black text-white flex items-center justify-center px-4">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <div className="h-14 w-14 rounded-2xl bg-yellow-400 flex items-center justify-center mx-auto mb-4">
-            <Compass className="h-7 w-7 text-black" />
-          </div>
+          <img src="/collade-logo.png" alt="Collade AI" className="h-14 w-14 rounded-2xl object-cover mx-auto mb-4 shadow-lg" />
           <h1 className="font-heading text-3xl font-bold mb-2">
             {effectiveMode === 'signup' ? 'Create your account' : 'Welcome back'}
           </h1>
@@ -156,7 +137,6 @@ export default function Login() {
         </div>
 
         <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
-          {/* Success message — after signup */}
           {successMessage && (
             <div className="flex items-start gap-2 bg-green-500/10 border border-green-500/20 rounded-xl p-3 text-green-400 text-xs">
               <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />

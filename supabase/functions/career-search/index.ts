@@ -286,6 +286,11 @@ If you don't know a specific number, say "The data is uncertain, but typically r
     const writer = writable.getWriter();
     const encoder = new TextEncoder();
 
+    // 🎯 HEARTBEAT: Keep Cloudflare alive while AI thinks
+    const heartbeat = setInterval(() => {
+      writer.write(encoder.encode(": heartbeat\n\n")).catch(() => {});
+    }, 5000);
+
     const creditEvent = `event: credits\ndata: ${JSON.stringify({ credits_remaining: newBalance, plan: creditRow.plan })}\n\n`;
     writer.write(encoder.encode(creditEvent));
 
@@ -307,6 +312,7 @@ If you don't know a specific number, say "The data is uncertain, but typically r
             if (line.startsWith('data: ')) {
               const data = line.slice(6).trim();
               if (data === '[DONE]') {
+                clearInterval(heartbeat); // 🎯 STOP heartbeat when done
                 writer.write(encoder.encode('event: done\ndata: {}\n\n'));
                 continue;
               }
@@ -320,9 +326,11 @@ If you don't know a specific number, say "The data is uncertain, but typically r
             }
           }
         }
+        clearInterval(heartbeat); // 🎯 STOP heartbeat if loop ends
         await writer.close();
       } catch (err) {
         console.error('[career-search] Stream error:', err);
+        clearInterval(heartbeat); // 🎯 STOP heartbeat on error
         try {
           writer.write(encoder.encode(`event: error\ndata: ${JSON.stringify({ error: 'Stream interrupted' })}\n\n`));
         } catch (e) {}

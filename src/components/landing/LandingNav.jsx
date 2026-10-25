@@ -1,13 +1,11 @@
-import { Compass, Info } from "lucide-react";
+import { Info } from "lucide-react";
 
 export default function LandingNav({ onLogin, onScrollToPricing, onInfo, isApp = false }) {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-black/90 backdrop-blur-md border-b border-white/8">
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-yellow-400 flex items-center justify-center">
-            <Compass className="h-4 w-4 text-black" />
-          </div>
+          <img src="/collade-logo.png" alt="Collade AI" className="h-8 w-8 rounded-lg object-cover" />
           <span className="font-heading font-bold text-white text-base tracking-tight">Collade AI</span>
         </div>
         <div className="flex items-center gap-3">
