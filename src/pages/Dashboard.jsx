@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Zap, Star, Crown, Search, Loader2, CheckCircle2, Sparkles } from "lucide-react";
 import { useCredits } from "@/hooks/useCredits";
 import { getCurrentUser } from "@/lib/auth";
-import { invokeLLM, AuthRequiredError } from "@/api/llm";
+import { invokeLLMStream, AuthRequiredError } from "@/api/llm";
 import { Link } from "react-router-dom";
 
 const BUY_PLANS = [
@@ -52,7 +52,7 @@ export default function Dashboard() {
       return;
     }
     setSearching(true);
-    setSearchResult(null);
+    setSearchResult("");
     try {
       const prompt = `You are Collade AI, an expert career guidance assistant for Indian students.
 
@@ -71,8 +71,18 @@ You MUST include:
 
 RULES: NEVER say "varies". NEVER say "it depends" without specifics. ALWAYS use real numbers and specific names. Be direct, specific, and actionable.`;
 
-      const res = await invokeLLM({ prompt: prompt, query: prompt });
-      setSearchResult(typeof res === "string" ? res : JSON.stringify(res, null, 2));
+      await invokeLLMStream({
+        prompt: prompt,
+        onToken: (text) => {
+          setSearchResult((prev) => (prev || "") + text);
+        },
+        onDone: () => {
+          // Stream finished
+        },
+        onError: (err) => {
+          setSearchError(err?.message || "Search failed. Please try again.");
+        }
+      });
     } catch (err) {
       console.error("[Dashboard] Career search failed:", err);
       if (err instanceof AuthRequiredError) {
