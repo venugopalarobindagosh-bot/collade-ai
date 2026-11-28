@@ -6,6 +6,7 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const INTEREST_OPTIONS = [
   "Technology", "Science", "Arts", "Business", "Healthcare", "Education",
@@ -29,13 +30,17 @@ const SALARY_OPTIONS = [
 export default function Recommendations() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [step, setStep] = useState(1);
-  const [interests, setInterests] = useState([]);
-  const [skills, setSkills] = useState([]);
-  const [salary, setSalary] = useState("");
-  const [dreamLocation, setDreamLocation] = useState("");
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [step, setStep] = useSessionState("rec_step", 1);
+  const [interests, setInterests] = useSessionState("rec_interests", []);
+  const [skills, setSkills] = useSessionState("rec_skills", []);
+  const [salary, setSalary] = useSessionState("rec_salary", "");
+  const [dreamLocation, setDreamLocation] = useSessionState("rec_location", "");
+  const [streamedText, setStreamedText] = useSessionState("rec_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("rec_items", []);
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);

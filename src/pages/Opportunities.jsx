@@ -7,6 +7,7 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const INTEREST_TAGS = [
   "Robotics", "AI / Machine Learning", "Web Development", "Design", "Finance",
@@ -18,12 +19,16 @@ const TYPE_FILTERS = ["All", "Internship", "Hackathon", "Competition", "Project"
 export default function Opportunities() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [selected, setSelected] = useState([]);
-  const [typeFilter, setTypeFilter] = useState("All");
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [selected, setSelected] = useSessionState("opp_selected", []);
+  const [typeFilter, setTypeFilter] = useSessionState("opp_type", "All");
+  const [streamedText, setStreamedText] = useSessionState("opp_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("opp_items", []);
+  const [search, setSearch] = useSessionState("opp_search", "");
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
-  const [search, setSearch] = useState("");
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
 
@@ -154,7 +159,7 @@ RULES:
       <div className="flex flex-wrap gap-2">
         {TYPE_FILTERS.map(t => (
           <button key={t} onClick={() => setTypeFilter(t)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${typeFilter === t ? "bg-foreground text-background" : "bg-secondary"}`}>
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${typeFilter ===t ? "bg-foreground text-background" : "bg-secondary"}`}>
             {t}
           </button>
         ))}

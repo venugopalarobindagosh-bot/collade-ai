@@ -11,6 +11,7 @@ import { motion } from "framer-motion";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const LOGO_URL = "/collade-logo.png";
 
@@ -32,10 +33,6 @@ const BADGE_NAMES = {
   "community_star": "Dedicated", "scholar": "Scholar", "polymath": "Polymath", "genius": "Genius",
 };
 
-/**
- * Parse structured markdown into an object with named sections.
- * Markdown format expected: ## 📋 Section Title \n\n content
- */
 function parseReportMarkdown(md) {
   const sections = {
     student_summary: "",
@@ -53,7 +50,6 @@ function parseReportMarkdown(md) {
 
   if (!md) return sections;
 
-  // Split by ## headings
   const sectionRegex = /##\s+(?:[\p{Emoji}\s]*)?([^\n]+)\n([\s\S]*?)(?=##\s|$)/gu;
   let match;
 
@@ -61,7 +57,6 @@ function parseReportMarkdown(md) {
     const titleRaw = match[1].trim().toLowerCase();
     const body = match[2].trim();
 
-    // Match by keywords in the title
     if (titleRaw.includes("summary")) {
       sections.student_summary = cleanBody(body);
     } else if (titleRaw.includes("skill") && titleRaw.includes("progress") || titleRaw.includes("development analysis")) {
@@ -69,7 +64,6 @@ function parseReportMarkdown(md) {
     } else if (titleRaw.includes("engagement") || titleRaw.includes("commitment")) {
       sections.engagement_analysis = cleanBody(body);
     } else if (titleRaw.includes("badge")) {
-      // Body may contain both interpretation text
       sections.badge_interpretation = cleanBody(body);
     } else if (titleRaw.includes("recommended") || titleRaw.includes("career path")) {
       sections.recommended_paths = extractBullets(body);
@@ -131,12 +125,16 @@ function extractNumbered(body) {
 
 export default function CounselorReport() {
   const { deductCredit } = useCredits();
+  
+  // CHANGED TO useSessionState
+  const [studentName, setStudentName] = useSessionState("report_name", "");
+  const [grade, setGrade] = useSessionState("report_grade", "");
+  const [report, setReport] = useSessionState("report_data", null);
+  const [streamedText, setStreamedText] = useSessionState("report_text", "");
+  
+  // Normal useState
   const [skills, setSkills] = useState([]);
   const [badges, setBadges] = useState([]);
-  const [studentName, setStudentName] = useState("");
-  const [grade, setGrade] = useState("");
-  const [report, setReport] = useState(null);
-  const [streamedText, setStreamedText] = useState("");
   const [loading, setLoading] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -152,7 +150,7 @@ export default function CounselorReport() {
       ]).then(([skls, achs]) => {
         setSkills(skls || []);
         setBadges(achs?.[0]?.badges || []);
-        if (me.full_name || me.email) {
+        if (!studentName && (me.full_name || me.email)) {
           setStudentName(me.full_name || me.email.split("@")[0]);
         }
         setDataLoading(false);
@@ -260,7 +258,7 @@ RULES:
           setReport({
             student_name: studentName || "Student",
             grade: grade || "Not specified",
-            generated_date: new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
+            generated_date: new Date().toLocaleDateString("en-US", { year: "numeric", month: "long",day: "numeric" }),
             skills_xp: totalXP,
             completed_skills: completedSkills,
             learning_skills: learningSkills,
@@ -439,7 +437,6 @@ RULES:
           </div>
 
           <div ref={reportRef} className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-lg">
-            {/* Gradient header */}
             <div className="bg-gradient-to-r from-[#6C47FF] to-[#2ABFBF] p-6 text-white">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
@@ -456,7 +453,6 @@ RULES:
               </div>
             </div>
 
-            {/* Student header */}
             <div className="p-6 border-b border-slate-100 bg-slate-50/50">
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
@@ -473,7 +469,6 @@ RULES:
               </div>
             </div>
 
-            {/* Stats strip */}
             <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100">
               {[
                 { label: "Total XP Earned", value: report.skills_xp, icon: "⭐", color: "text-amber-600" },
@@ -488,7 +483,6 @@ RULES:
               ))}
             </div>
 
-            {/* Sections */}
             <div className="p-6 space-y-6">
               {report.student_summary && (
                 <section>

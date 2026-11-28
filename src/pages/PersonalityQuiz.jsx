@@ -7,6 +7,7 @@ import SectionHeader from "../components/SectionHeader";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const QUESTIONS = [
   {
@@ -94,11 +95,15 @@ const QUESTIONS = [
 export default function PersonalityQuiz() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [answers, setAnswers] = useState({});
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [answers, setAnswers] = useSessionState("quiz_answers", {});
+  const [streamedText, setStreamedText] = useSessionState("quiz_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("quiz_items", []);
+  const [currentQ, setCurrentQ] = useSessionState("quiz_current_q", 0);
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
-  const [currentQ, setCurrentQ] = useState(0);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
 

@@ -3,6 +3,7 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { invokeLLMStream } from "@/api/llm";
 import { motion } from "framer-motion";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 export default function CareerDetail() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -10,13 +11,22 @@ export default function CareerDetail() {
   const stream = urlParams.get("stream") || "";
   const level = urlParams.get("level") || "";
 
-  const [streamedText, setStreamedText] = useState("");
+  // We use the 'name' from the URL to make a unique key so different careers don't overwrite each other
+  const cacheKey = `career_detail_${name}`;
+
+  const [streamedText, setStreamedText] = useSessionState(cacheKey, "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
 
   useEffect(() => {
     if (!name) return;
+
+    // If we already have it saved in sessionStorage, don't fetch again!
+    if (streamedText) {
+      setLoading(false);
+      return;
+    }
 
     const fetchDetail = async () => {
       setLoading(true);
@@ -121,7 +131,7 @@ RULES:
     };
 
     fetchDetail();
-  }, [name, stream, level]);
+  }, [name, stream, level, streamedText]); // Added streamedText to deps to prevent loop
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
