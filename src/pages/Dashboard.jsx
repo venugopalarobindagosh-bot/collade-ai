@@ -5,6 +5,7 @@ import { useCredits } from "@/hooks/useCredits";
 import { getCurrentUser } from "@/lib/auth";
 import { invokeLLMStream, AuthRequiredError } from "@/api/llm";
 import { Link } from "react-router-dom";
+import { useSessionState } from "@/hooks/useSessionState"; // <-- NEW IMPORT
 
 const BUY_PLANS = [
   { id: "basic", label: "Starter", price: "₹500", payUrl: "https://rzp.io/rzp/EFCpj3Eb", credits: 50, icon: Zap, color: "#3B82F6", desc: "50 credits" },
@@ -29,8 +30,12 @@ const isApp = typeof window !== "undefined" && window.Capacitor?.isNativePlatfor
 
 export default function Dashboard() {
   const { credits_remaining, plan, _loaded, deductCredit, deducting, deductError, showPaymentOptions} = useCredits();
-  const [search, setSearch] = useState("");
-  const [searchResult, setSearchResult] = useState(null);
+  
+  // CHANGED: useState -> useSessionState
+  const [search, setSearch] = useSessionState("dash_search_input", "");
+  const [searchResult, setSearchResult] = useSessionState("dash_search_result", null);
+  
+  // Unchanged: these don't need to be saved in sessionStorage
   const [searchError, setSearchError] = useState("");
   const [searching, setSearching] = useState(false);
   const [userName, setUserName] = useState("");
@@ -52,7 +57,7 @@ export default function Dashboard() {
       return;
     }
     setSearching(true);
-    setSearchResult("");
+    setSearchResult(""); // Clear previous result for new search
     try {
       const prompt = `You are Collade AI, an expert career guidance assistant for Indian students.
 
@@ -80,7 +85,14 @@ RULES: NEVER say "varies". NEVER say "it depends" without specifics. ALWAYS use 
           // Stream finished
         },
         onError: (err) => {
-          setSearchError(err?.message || "Search failed. Please try again.");
+          // Clean fallback error handling
+          if (err.name === "OutOfCreditsError") {
+            setSearchError("You're out of credits! Top up to continue exploring your career path.");
+          } else if (err.status === 429) {
+            setSearchError("Whoa, slow down! You're sending too many requests. Wait a minute and try again.");
+          } else {
+            setSearchError("Our AI is taking a quick nap. Please try again in a moment.");
+          }
         }
       });
     } catch (err) {
@@ -88,7 +100,7 @@ RULES: NEVER say "varies". NEVER say "it depends" without specifics. ALWAYS use 
       if (err instanceof AuthRequiredError) {
         setSearchError("Session expired — please log out and log in again.");
       } else {
-        setSearchError(err?.message || "Search failed. Please try again.");
+        setSearchError(err?.message || "Search failed. Please check your connection and try again.");
       }
     } finally {
       setSearching(false);
