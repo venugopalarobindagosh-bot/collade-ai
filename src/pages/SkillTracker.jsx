@@ -392,7 +392,7 @@ RULES:
                   <div className="flex items-center gap-1 shrink-0">
                     <button onClick={() => fetchCourses(skill, idx)}
                       className="text-xs bg-secondary text-foreground px-2.5 py-1.5 rounded-lg font-medium hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-1">
-                      {loadingIdx === idx ? <Loader2 className="h-3 w-3 animate-spin" /> : <BookOpenclassName="h-3 w-3" />}
+                      {loadingIdx === idx ? <Loader2 className="h-3 w-3 animate-spin" /> : <BookOpen className="h-3 w-3" />}
                       Courses
                     </button>
                     {!isCompleted && (
