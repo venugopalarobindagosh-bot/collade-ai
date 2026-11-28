@@ -7,17 +7,22 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 export default function CareerSimulator() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [degree, setDegree] = useState("");
-  const [internships, setInternships] = useState([]);
-  const [certifications, setCertifications] = useState([]);
-  const [internInput, setInternInput] = useState("");
-  const [certInput, setCertInput] = useState("");
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [degree, setDegree] = useSessionState("sim_degree", "");
+  const [internships, setInternships] = useSessionState("sim_internships", []);
+  const [certifications, setCertifications] = useSessionState("sim_certs", []);
+  const [internInput, setInternInput] = useSessionState("sim_intern_input", "");
+  const [certInput, setCertInput] = useSessionState("sim_cert_input", "");
+  const [streamedText, setStreamedText] = useSessionState("sim_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("sim_items", []);
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
@@ -152,7 +157,7 @@ RULES:
             <input
               value={internInput}
               onChange={e => setInternInput(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && addItem(internInput, internships, setInternships, setInternInput)}
+              onKeyDown={e => e.key === "Enter" && addItem(internInput, internships, setInternships,setInternInput)}
               placeholder="e.g., Google SWE Intern, Hospital Shadowing..."
               className="flex-1 bg-secondary rounded-lg px-3.5 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
             />

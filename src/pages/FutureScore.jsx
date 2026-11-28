@@ -7,6 +7,7 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const POPULAR = [
   "Software Engineering", "Medicine", "Law", "Data Science", "Architecture",
@@ -17,9 +18,13 @@ const POPULAR = [
 export default function FutureScore() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [query, setQuery] = useSessionState("future_score_query", "");
+  const [streamedText, setStreamedText] = useSessionState("future_score_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("future_score_items", []);
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
@@ -125,7 +130,7 @@ RULES:
   return (
     <FeatureGate onUpgrade={() => {}}>
     <div className="space-y-6">
-      <SectionHeader title="AI Future-Proof Score" subtitle="See how AI will impact any career — and how to stay ahead" icon={Shield} />
+      <SectionHeader title="AI Future-Proof Score" subtitle="See how AI will impact any career — andhow to stay ahead" icon={Shield} />
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

@@ -7,14 +7,19 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 export default function Compare() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [course1, setCourse1] = useState("");
-  const [course2, setCourse2] = useState("");
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [course1, setCourse1] = useSessionState("compare_c1", "");
+  const [course2, setCourse2] = useSessionState("compare_c2", "");
+  const [streamedText, setStreamedText] = useSessionState("compare_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("compare_items", []);
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);

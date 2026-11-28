@@ -11,6 +11,7 @@ import ReactMarkdown from "react-markdown";
 import { motion } from "framer-motion";
 import PullToRefresh from "../components/PullToRefresh";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const TOPICS = ["General", "Engineering", "Medicine", "Design", "Business", "Law", "Arts", "Technology", "Abroad Studies"];
 
@@ -34,11 +35,15 @@ RULES:
 export default function Community() {
   const { deductCredit } = useCredits();
   const [posts, setPosts] = useState([]);
-  const [question, setQuestion] = useState("");
-  const [authorName, setAuthorName] = useState("");
-  const [topic, setTopic] = useState("General");
+  
+  // CHANGED TO useSessionState
+  const [question, setQuestion] = useSessionState("comm_q", "");
+  const [authorName, setAuthorName] = useSessionState("comm_auth", "");
+  const [topic, setTopic] = useSessionState("comm_topic", "General");
+  const [streamingText, setStreamingText] = useSessionState("comm_stream", "");
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
-  const [streamingText, setStreamingText] = useState("");
   const [aiLoading, setAiLoading] = useState(null);
   const [error, setError] = useState(null);
 
@@ -63,7 +68,6 @@ export default function Community() {
     const askedQuestion = question.trim();
 
     try {
-      // 1. Create the post immediately (without AI answer yet)
       const created = await entities.MentorPost.create({
         question: askedQuestion,
         author_name: authorName.trim() || "Anonymous Student",
@@ -71,11 +75,9 @@ export default function Community() {
         likes: 0,
       });
 
-      // 2. Show the post with streaming answer in real-time
       setPosts(prev => [{ ...created, ai_answer: "" }, ...prev]);
       setQuestion("");
 
-      // 3. Stream the AI answer
       let fullAnswer = "";
       await invokeLLMStream({
         prompt: COMMUNITY_PROMPT(askedQuestion),
@@ -89,7 +91,6 @@ export default function Community() {
             const updated = await entities.MentorPost.update(created.id, { ai_answer: answerText });
             setPosts(prev => prev.map(p => p.id === created.id ? updated : p));
 
-            // Fire-and-forget spam check
             (async () => {
               try {
                 const { data: { session } } = await supabase.auth.getSession();
@@ -150,7 +151,6 @@ export default function Community() {
     setAiLoading(idx);
     setError(null);
 
-    // Clear this post's answer immediately
     setPosts(prev => prev.map((p, i) => i === idx ? { ...p, ai_answer: "" } : p));
 
     let fullAnswer = "";
@@ -209,7 +209,7 @@ export default function Community() {
           </Select>
         </div>
         <textarea value={question} onChange={e => setQuestion(e.target.value)} rows={3}
-          placeholder="Ask anything — 'Should I do CS or Data Science?', 'Best countries for medical studies?', 'How do I get an internship at Google?'"
+          placeholder="Ask anything — 'Should I do CS or Data Science?', 'Best countries for medicalstudies?', 'How do I get an internship at Google?'"
           className="w-full bg-secondary rounded-lg px-3.5 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none" />
         <button onClick={submitQuestion} disabled={!question.trim() || loading}
           className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-40 shadow-lg shadow-primary/20">
@@ -221,12 +221,11 @@ export default function Community() {
       <div className="space-y-4">
         {posts.length === 0 && <p className="text-center text-muted-foreground text-sm py-10">No questions yet — be the first!</p>}
         {posts.map((post, idx) => {
-          // Show streaming text for the most recent post if it's currently streaming
           const isStreaming = loading && idx === 0 && streamingText;
           const answerToShow = isStreaming ? streamingText : post.ai_answer;
 
           return (
-            <motion.div key={post.id} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.03 }}
+            <motion.div key={post.id} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}transition={{ delay: idx * 0.03 }}
               className="bg-card border border-border rounded-xl overflow-hidden">
               <div className="p-5">
                 <div className="flex items-center justify-between gap-3 mb-2">

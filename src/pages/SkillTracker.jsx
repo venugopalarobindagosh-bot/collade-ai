@@ -8,6 +8,7 @@ import { entities } from "@/api/entities";
 import { invokeLLMStream } from "@/api/llm";
 import SectionHeader from "../components/SectionHeader";
 import { motion, AnimatePresence } from "framer-motion";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const SKILL_SUGGESTIONS = [
   "Python", "Machine Learning", "UI/UX Design", "Public Speaking", "Data Analysis",
@@ -31,18 +32,20 @@ function getLevel(points) {
 
 export default function SkillTracker() {
   const { deductCredit } = useCredits();
+  
+  // CHANGED TO useSessionState for the streaming outputs
+  const [courses, setCourses] = useSessionState("skill_courses", {});
+  const [openCourses, setOpenCourses] = useSessionState("skill_open_courses", {});
+  const [quizQuestions, setQuizQuestions] = useSessionState("skill_quiz_q", []);
+  const [quizSkill, setQuizSkill] = useSessionState("skill_quiz_skill", null);
+  
+  // Normal useState (these fetch from DB or are UI toggles)
   const [skills, setSkills] = useState([]);
   const [input, setInput] = useState("");
   const [adding, setAdding] = useState(false);
   const [totalPoints, setTotalPoints] = useState(0);
   const [error, setError] = useState(null);
-
-  const [courses, setCourses] = useState({});
   const [loadingIdx, setLoadingIdx] = useState(null);
-  const [openCourses, setOpenCourses] = useState({});
-
-  const [quizSkill, setQuizSkill] = useState(null);
-  const [quizQuestions, setQuizQuestions] = useState([]);
   const [quizAnswers, setQuizAnswers] = useState({});
   const [quizResult, setQuizResult] = useState(null);
   const [loadingQuiz, setLoadingQuiz] = useState(false);
@@ -111,7 +114,6 @@ export default function SkillTracker() {
     }
   };
 
-  // ── Courses: streaming markdown ──
   const fetchCourses = async (skill, idx) => {
     if (courses[skill.skill_name]) {
       setOpenCourses(prev => ({ ...prev, [skill.skill_name]: !prev[skill.skill_name] }));
@@ -179,7 +181,6 @@ RULES:
     }
   };
 
-  // ── Quiz: streaming markdown, extract MCQs ──
   const startQuiz = async (skill) => {
     const spent = await deductCredit();
     if (!spent) {
@@ -367,18 +368,18 @@ RULES:
 
       <div className="space-y-3">
         {skills.length === 0 && (
-          <p className="text-center text-muted-foreground text-sm py-10">Add your first skill to get started!</p>
+          <p className="text-center text-muted-foreground text-sm py-10">Add your first skill to getstarted!</p>
         )}
         <AnimatePresence>
           {skills.map((skill, idx) => {
             const isCompleted = skill.status === "completed";
             const showCourses = openCourses[skill.skill_name];
             return (
-              <motion.div key={skill.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -20 }}
+              <motion.div key={skill.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0}} exit={{ opacity: 0, x: -20 }}
                 className="bg-card border border-border rounded-xl p-4 space-y-3">
                 <div className="flex items-center gap-3">
                   <div className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 ${isCompleted ? "bg-green-100 text-green-600" : "bg-secondary text-muted-foreground"}`}>
-                    {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : <BookOpen className="h-3.5 w-3.5" />}
+                    {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : <BookOpen className="h-3.5w-3.5" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className={`font-medium text-sm ${isCompleted ? "text-muted-foreground line-through" : ""}`}>
@@ -391,7 +392,7 @@ RULES:
                   <div className="flex items-center gap-1 shrink-0">
                     <button onClick={() => fetchCourses(skill, idx)}
                       className="text-xs bg-secondary text-foreground px-2.5 py-1.5 rounded-lg font-medium hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-1">
-                      {loadingIdx === idx ? <Loader2 className="h-3 w-3 animate-spin" /> : <BookOpen className="h-3 w-3" />}
+                      {loadingIdx === idx ? <Loader2 className="h-3 w-3 animate-spin" /> : <BookOpenclassName="h-3 w-3" />}
                       Courses
                     </button>
                     {!isCompleted && (
@@ -459,14 +460,14 @@ RULES:
 
                 {!loadingQuiz && quizResult && (
                   <div className="text-center space-y-4">
-                    <div className={`h-16 w-16 mx-auto rounded-full flex items-center justify-center ${quizResult.passed ? "bg-green-100" : "bg-red-100"}`}>
+                    <div className={`h-16 w-16 mx-auto rounded-full flex items-center justify-center${quizResult.passed ? "bg-green-100" : "bg-red-100"}`}>
                       {quizResult.passed ? <Trophy className="h-8 w-8 text-green-600" /> : <X className="h-8 w-8 text-red-500" />}
                     </div>
                     <div>
                       <p className="font-heading font-bold text-lg">{quizResult.passed ? "🎉 Passed!" : "Not quite"}</p>
                       <p className="text-sm text-muted-foreground mt-1">You got {quizResult.correct}/{quizResult.total} correct</p>
                       {quizResult.passed ? (
-                        <p className="text-sm text-green-600 font-semibold mt-3">+{COMPLETION_XP} XP awarded!</p>
+                        <p className="text-sm text-green-600 font-semibold mt-3">+{COMPLETION_XP} XPawarded!</p>
                       ) : (
                         <p className="text-sm text-muted-foreground mt-3">You need 80% to pass. Study the courses and try again!</p>
                       )}
@@ -495,7 +496,7 @@ RULES:
                             return (
                               <button key={oIdx} onClick={() => setQuizAnswers(prev => ({ ...prev, [qIdx]: oIdx }))}
                                 className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all border ${
-                                  selected ? "bg-primary/10 border-primary text-primary font-medium" : "border-border hover:border-primary/40"
+                                  selected ? "bg-primary/10 border-primary text-primary font-medium": "border-border hover:border-primary/40"
                                 }`}>
                                 {String.fromCharCode(65 + oIdx)}) {opt}
                               </button>
@@ -520,32 +521,19 @@ RULES:
   );
 }
 
-/**
- * Parse quiz from plain text format:
- * Q1: [question]
- * A) [option]
- * B) [option]
- * C) [option]
- * D) [option]
- * Correct: [A/B/C/D]
- * Explanation: [why]
- */
 function parseQuizFromText(text) {
   if (!text || typeof text !== 'string') return [];
 
   const questions = [];
-  // Split by Q1:, Q2:, etc.
   const blocks = text.split(/Q\d+\s*:\s*/i).filter(b => b.trim());
 
   for (const block of blocks) {
     const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
     if (lines.length < 6) continue;
 
-    // First line = question
     const question = lines[0];
     if (!question || question.length < 10) continue;
 
-    // Find A) B) C) D) options
     const options = [];
     let correctIndex = -1;
     let explanation = "";
