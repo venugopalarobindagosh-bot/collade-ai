@@ -6,6 +6,7 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const LEVELS = ["Undergraduate", "Postgraduate", "Doctorate", "Diploma", "Professional Certification"];
 
@@ -18,12 +19,16 @@ const STREAMS = [
 export default function ExploreDegrees() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [selectedLevel, setSelectedLevel] = useState(null);
-  const [selectedStream, setSelectedStream] = useState(null);
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [selectedLevel, setSelectedLevel] = useSessionState("exp_deg_level", null);
+  const [selectedStream, setSelectedStream] = useSessionState("exp_deg_stream", null);
+  const [streamedText, setStreamedText] = useSessionState("exp_deg_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("exp_deg_items", []);
+  const [searchQuery, setSearchQuery] = useSessionState("exp_deg_query", "");
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
 

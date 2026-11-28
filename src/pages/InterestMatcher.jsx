@@ -7,6 +7,7 @@ import SectionHeader from "../components/SectionHeader";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const SUGGESTIONS = [
   "Drawing", "Coding", "Cooking", "Photography", "Writing", "Music", "Dancing",
@@ -19,10 +20,14 @@ const SUGGESTIONS = [
 export default function InterestMatcher() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [interests, setInterests] = useState([]);
-  const [inputVal, setInputVal] = useState("");
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [interests, setInterests] = useSessionState("int_mat_interests", []);
+  const [inputVal, setInputVal] = useSessionState("int_mat_input", "");
+  const [streamedText, setStreamedText] = useSessionState("int_mat_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("int_mat_items", []);
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);

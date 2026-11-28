@@ -6,6 +6,7 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const TOPICS = [
   { name: "Artificial Intelligence & ML", emoji: "🤖" },
@@ -37,11 +38,15 @@ const TOPICS = [
 export default function ExploreTopics() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [selectedTopic, setSelectedTopic] = useState(null);
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [selectedTopic, setSelectedTopic] = useSessionState("exp_top_topic", null);
+  const [streamedText, setStreamedText] = useSessionState("exp_top_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("exp_top_items", []);
+  const [searchQuery, setSearchQuery] = useSessionState("exp_top_query", "");
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
 

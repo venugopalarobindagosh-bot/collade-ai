@@ -7,6 +7,7 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const POPULAR_LOCATIONS = [
   { name: "Tokyo, Japan", emoji: "🗼" },
@@ -26,10 +27,14 @@ const POPULAR_LOCATIONS = [
 export default function DreamLocation() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [location, setLocation] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState(null);
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [location, setLocation] = useSessionState("dream_loc_input", "");
+  const [selectedLocation, setSelectedLocation] = useSessionState("dream_loc_selected", null);
+  const [streamedText, setStreamedText] = useSessionState("dream_loc_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("dream_loc_items", []);
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);

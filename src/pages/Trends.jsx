@@ -7,15 +7,20 @@ import SectionHeader from "@/components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 const STREAMS = ["Technology", "Healthcare", "Business", "Arts & Design", "Science", "Law", "Education", "Engineering"];
 
 export default function Trends() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
-  const [selectedStream, setSelectedStream] = useState(null);
-  const [streamedText, setStreamedText] = useState("");
-  const [parsedItems, setParsedItems] = useState([]);
+  
+  // CHANGED TO useSessionState
+  const [selectedStream, setSelectedStream] = useSessionState("trends_stream", null);
+  const [streamedText, setStreamedText] = useSessionState("trends_text", "");
+  const [parsedItems, setParsedItems] = useSessionState("trends_items", []);
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
