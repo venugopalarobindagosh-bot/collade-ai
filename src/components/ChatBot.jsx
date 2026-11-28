@@ -4,19 +4,25 @@ import { MessageCircle, X, Send, Loader2, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { invokeLLMStream } from "@/api/llm";
 import ReactMarkdown from "react-markdown";
+import { useSessionState } from "@/hooks/useSessionState"; // NEW
 
 export default function ChatBot({ onUpgrade }) {
+  // Keep UI open/close state as normal useState
   const [open, setOpen] = useState(false);
   const { credits_remaining, plan, deductCredit, _loaded } = useCredits();
   const isPremium = plan === "premium";
   const hasCredits = !_loaded || isPremium || credits_remaining > 0;
-  const [messages, setMessages] = useState([
+  
+  // CHANGED TO useSessionState
+  const [messages, setMessages] = useSessionState("chatbot_messages", [
     {
       role: "assistant",
       content: "Hey! 👋 I'm your AI career guide. Ask me anything about degrees, careers, universities, salaries, locations, or anything else. I'm here to help you find your perfect path!",
     },
   ]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useSessionState("chatbot_input", "");
+  
+  // Normal useState
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
