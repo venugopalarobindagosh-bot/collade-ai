@@ -7,6 +7,7 @@ import {
 import { signOut } from "@/lib/auth";
 import { useState, useEffect, useCallback } from "react";
 import ChatBot from "./ChatBot";
+import ChatHistory from "./ChatHistory"; // <-- NEW IMPORT
 import CreditBadge from "./CreditBadge";
 import UpgradeModal from "./UpgradeModal";
 import WelcomeModal from "./WelcomeModal";
@@ -124,6 +125,7 @@ export default function Layout() {
         </div>
       </main>
 
+      <ChatHistory /> {/* <-- NEW COMPONENT ADDED HERE */}
       <ChatBot onUpgrade={handleUpgrade} />
 
       {(showUpgrade || (_loaded && credits_remaining <= 0 && plan !== "premium")) && (
