@@ -6,7 +6,8 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history"; // <-- NEW IMPORT
 
 const LEVELS = ["Undergraduate", "Postgraduate", "Doctorate", "Diploma", "Professional Certification"];
 
@@ -20,14 +21,12 @@ export default function ExploreDegrees() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
   
-  // CHANGED TO useSessionState
   const [selectedLevel, setSelectedLevel] = useSessionState("exp_deg_level", null);
   const [selectedStream, setSelectedStream] = useSessionState("exp_deg_stream", null);
   const [streamedText, setStreamedText] = useSessionState("exp_deg_text", "");
   const [parsedItems, setParsedItems] = useSessionState("exp_deg_items", []);
   const [searchQuery, setSearchQuery] = useSessionState("exp_deg_query", "");
   
-  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
@@ -99,7 +98,16 @@ RULES:
           }
           if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
         },
-        onDone: () => setLoading(false),
+        onDone: async () => {
+          setLoading(false);
+          const guide = buffer.split("[ DEGREE CARDS ]")[0] || "";
+          const items = extractDegreesFromMarker(buffer);
+          await saveChatToHistory({
+            tool_name: "explore_degrees",
+            title: `Degrees: ${level} - ${stream}`.substring(0, 50),
+            messages: { prompt: `Explore ${level} in ${stream}`, response: guide, cards: items }
+          });
+        },
         onError: (err) => {
           console.error('[ExploreDegrees] Error:', err);
           setError(err.message || 'Failed to find degrees.');
@@ -183,7 +191,16 @@ RULES:
             if (items.length > 0) setParsedItems(items);
           }
         },
-        onDone: () => setLoading(false),
+        onDone: async () => {
+          setLoading(false);
+          const guide = buffer.split("[ DEGREE CARDS ]")[0] || "";
+          const items = extractDegreesFromMarker(buffer);
+          await saveChatToHistory({
+            tool_name: "explore_degrees_search",
+            title: `Search: ${searchQuery}`.substring(0, 50),
+            messages: { prompt: `Search for ${searchQuery}`, response: guide, cards: items }
+          });
+        },
         onError: (err) => {
           setError(err.message || 'Search failed.');
           setLoading(false);

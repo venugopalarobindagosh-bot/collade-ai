@@ -79,8 +79,14 @@ export default function ChatHistory() {
                       {new Date(selectedChat.created_at).toLocaleDateString()}
                     </p>
                     <div className="space-y-2 text-sm">
-                      <p className="font-medium text-primary">Q: {selectedChat.messages.prompt}</p>
-                      <p className="text-muted-foreground whitespace-pre-wrap">{selectedChat.messages.response}</p>
+                      <p className="font-medium text-primary">
+                        Q: {selectedChat.messages.prompt || "View Results"}
+                      </p>
+                      <p className="text-muted-foreground whitespace-pre-wrap">
+                        {typeof selectedChat.messages.response === 'string' 
+                          ? selectedChat.messages.response 
+                          : "JSON Data Saved (Cards/Results)"}
+                      </p>
                     </div>
                   </div>
                 </div>

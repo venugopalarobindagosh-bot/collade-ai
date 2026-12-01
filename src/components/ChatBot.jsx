@@ -2,9 +2,10 @@ import { useState, useRef, useEffect } from "react";
 import { useCredits } from "@/hooks/useCredits";
 import { MessageCircle, X, Send, Loader2, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { invokeLLMStream, getFriendlyErrorMessage } from "@/api/llm"; // Added helper
+import { invokeLLMStream, getFriendlyErrorMessage } from "@/api/llm";
 import ReactMarkdown from "react-markdown";
 import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history"; // <-- NEW IMPORT
 
 export default function ChatBot({ onUpgrade }) {
   const [open, setOpen] = useState(false);
@@ -71,7 +72,7 @@ Provide a helpful, comprehensive, and accurate answer. Keep it under 250 words. 
             return updated;
           });
         },
-        onDone: (finalText) => {
+        onDone: async (finalText) => {
           const answerText = finalText || fullAnswer;
           setMessages((prev) => {
             const updated = [...prev];
@@ -79,6 +80,13 @@ Provide a helpful, comprehensive, and accurate answer. Keep it under 250 words. 
             return updated;
           });
           setLoading(false);
+          
+          // SAVE TO SUPABASE
+          await saveChatToHistory({
+            tool_name: "chatbot",
+            title: userMsg.substring(0, 50),
+            messages: { prompt: userMsg, response: answerText }
+          });
         },
         onError: (e) => {
           console.error("ChatBot error:", e?.message || e);
@@ -86,7 +94,7 @@ Provide a helpful, comprehensive, and accurate answer. Keep it under 250 words. 
             const updated = [...prev];
             updated[updated.length - 1] = {
               role: "assistant",
-              content: getFriendlyErrorMessage(e), // Uses the clean message
+              content: getFriendlyErrorMessage(e),
             };
             return updated;
           });
