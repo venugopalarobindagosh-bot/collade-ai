@@ -2,18 +2,16 @@ import { useState, useRef, useEffect } from "react";
 import { useCredits } from "@/hooks/useCredits";
 import { MessageCircle, X, Send, Loader2, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { invokeLLMStream } from "@/api/llm";
+import { invokeLLMStream, getFriendlyErrorMessage } from "@/api/llm"; // Added helper
 import ReactMarkdown from "react-markdown";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
 
 export default function ChatBot({ onUpgrade }) {
-  // Keep UI open/close state as normal useState
   const [open, setOpen] = useState(false);
   const { credits_remaining, plan, deductCredit, _loaded } = useCredits();
   const isPremium = plan === "premium";
   const hasCredits = !_loaded || isPremium || credits_remaining > 0;
   
-  // CHANGED TO useSessionState
   const [messages, setMessages] = useSessionState("chatbot_messages", [
     {
       role: "assistant",
@@ -22,7 +20,6 @@ export default function ChatBot({ onUpgrade }) {
   ]);
   const [input, setInput] = useSessionState("chatbot_input", "");
   
-  // Normal useState
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -61,7 +58,6 @@ User's question: ${userMsg}
 
 Provide a helpful, comprehensive, and accurate answer. Keep it under 250 words. Use markdown headings (##), bullets, and bold for key terms.`;
 
-      // Add placeholder assistant message that we'll stream into
       setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
 
       let fullAnswer = "";
@@ -90,7 +86,7 @@ Provide a helpful, comprehensive, and accurate answer. Keep it under 250 words. 
             const updated = [...prev];
             updated[updated.length - 1] = {
               role: "assistant",
-              content: `Sorry, I couldn't get a response. ${e?.message || "Please try again."}`,
+              content: getFriendlyErrorMessage(e), // Uses the clean message
             };
             return updated;
           });
@@ -99,7 +95,7 @@ Provide a helpful, comprehensive, and accurate answer. Keep it under 250 words. 
       });
     } catch (e) {
       console.error("ChatBot catch error:", e?.message || e);
-      setMessages((prev) => [...prev, { role: "assistant", content: `Sorry, something went wrong. ${e?.message || ""}` }]);
+      setMessages((prev) => [...prev, { role: "assistant", content: getFriendlyErrorMessage(e) }]);
       setLoading(false);
     }
   };

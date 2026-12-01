@@ -5,7 +5,8 @@ import { useCredits } from "@/hooks/useCredits";
 import { getCurrentUser } from "@/lib/auth";
 import { invokeLLMStream, AuthRequiredError } from "@/api/llm";
 import { Link } from "react-router-dom";
-import { useSessionState } from "@/hooks/useSessionState"; // <-- NEW IMPORT
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history"; // <-- NEW IMPORT
 
 const BUY_PLANS = [
   { id: "basic", label: "Starter", price: "₹500", payUrl: "https://rzp.io/rzp/EFCpj3Eb", credits: 50, icon: Zap, color: "#3B82F6", desc: "50 credits" },
@@ -31,11 +32,9 @@ const isApp = typeof window !== "undefined" && window.Capacitor?.isNativePlatfor
 export default function Dashboard() {
   const { credits_remaining, plan, _loaded, deductCredit, deducting, deductError, showPaymentOptions} = useCredits();
   
-  // CHANGED: useState -> useSessionState
   const [search, setSearch] = useSessionState("dash_search_input", "");
   const [searchResult, setSearchResult] = useSessionState("dash_search_result", null);
   
-  // Unchanged: these don't need to be saved in sessionStorage
   const [searchError, setSearchError] = useState("");
   const [searching, setSearching] = useState(false);
   const [userName, setUserName] = useState("");
@@ -57,7 +56,7 @@ export default function Dashboard() {
       return;
     }
     setSearching(true);
-    setSearchResult(""); // Clear previous result for new search
+    setSearchResult(""); 
     try {
       const prompt = `You are Collade AI, an expert career guidance assistant for Indian students.
 
@@ -76,16 +75,23 @@ You MUST include:
 
 RULES: NEVER say "varies". NEVER say "it depends" without specifics. ALWAYS use real numbers and specific names. Be direct, specific, and actionable.`;
 
+      let finalAnswer = ""; // <-- Track the full answer to save to DB
+
       await invokeLLMStream({
         prompt: prompt,
         onToken: (text) => {
+          finalAnswer += text;
           setSearchResult((prev) => (prev || "") + text);
         },
-        onDone: () => {
-          // Stream finished
+        onDone: async () => {
+          // SAVE TO SUPABASE HERE
+          await saveChatToHistory({
+            tool_name: "dashboard_search",
+            title: search.trim().substring(0, 50),
+            messages: { prompt: search.trim(), response: finalAnswer }
+          });
         },
         onError: (err) => {
-          // Clean fallback error handling
           if (err.name === "OutOfCreditsError") {
             setSearchError("You're out of credits! Top up to continue exploring your career path.");
           } else if (err.status === 429) {

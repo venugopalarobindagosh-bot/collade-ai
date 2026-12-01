@@ -483,4 +483,27 @@ function extractCompleteObjects(jsonText, arrayKey, alreadyExtracted) {
   return objects.slice(alreadyExtracted);
 }
 
+/**
+ * Translates raw API errors into friendly UI messages
+ */
+export function getFriendlyErrorMessage(err) {
+  if (!err) return "Something went wrong. Please try again.";
+  if (err.name === "OutOfCreditsError" || err.code === "out_of_credits") {
+    return "You're out of credits! Top up to continue exploring your career path.";
+  }
+  if (err.status === 429) {
+    return "Whoa, slow down! You're sending too many requests. Wait a minute and try again.";
+  }
+  if (err.status === 504) {
+    return "Our AI is taking too long to wake up. Your credit was refunded.";
+  }
+  if (err.name === "AuthRequiredError" || err.message?.includes("Session expired")) {
+    return "Your session expired. Please log out and log in again.";
+  }
+  if (err.message?.includes("Failed to connect")) {
+    return "Check your internet connection and try again.";
+  }
+  return "Our AI is taking a quick nap. Please try again in a moment.";
+}
+
 export { AuthRequiredError };
