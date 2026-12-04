@@ -11,7 +11,8 @@ import { motion } from "framer-motion";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history"; // NEW
 
 const LOGO_URL = "/collade-logo.png";
 
@@ -126,13 +127,11 @@ function extractNumbered(body) {
 export default function CounselorReport() {
   const { deductCredit } = useCredits();
   
-  // CHANGED TO useSessionState
   const [studentName, setStudentName] = useSessionState("report_name", "");
   const [grade, setGrade] = useSessionState("report_grade", "");
   const [report, setReport] = useSessionState("report_data", null);
   const [streamedText, setStreamedText] = useSessionState("report_text", "");
   
-  // Normal useState
   const [skills, setSkills] = useState([]);
   const [badges, setBadges] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -252,7 +251,7 @@ RULES:
           buffer += text;
           setStreamedText(buffer);
         },
-        onDone: (finalText) => {
+        onDone: async (finalText) => {
           const md = finalText || buffer;
           const parsed = parseReportMarkdown(md);
           setReport({
@@ -266,6 +265,13 @@ RULES:
             ...parsed,
           });
           setLoading(false);
+
+          // SAVE TO SUPABASE
+          await saveChatToHistory({
+            tool_name: "counselor_report",
+            title: `Report: ${studentName || "Student"}`.substring(0, 50),
+            messages: { prompt: studentName || "Student", response: md }
+          });
         },
         onError: (err) => {
           console.error('[CounselorReport] Stream error:', err);

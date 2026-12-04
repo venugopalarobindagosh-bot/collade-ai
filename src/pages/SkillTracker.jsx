@@ -8,7 +8,8 @@ import { entities } from "@/api/entities";
 import { invokeLLMStream } from "@/api/llm";
 import SectionHeader from "../components/SectionHeader";
 import { motion, AnimatePresence } from "framer-motion";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history"; // NEW
 
 const SKILL_SUGGESTIONS = [
   "Python", "Machine Learning", "UI/UX Design", "Public Speaking", "Data Analysis",
@@ -33,13 +34,11 @@ function getLevel(points) {
 export default function SkillTracker() {
   const { deductCredit } = useCredits();
   
-  // CHANGED TO useSessionState for the streaming outputs
   const [courses, setCourses] = useSessionState("skill_courses", {});
   const [openCourses, setOpenCourses] = useSessionState("skill_open_courses", {});
   const [quizQuestions, setQuizQuestions] = useSessionState("skill_quiz_q", []);
   const [quizSkill, setQuizSkill] = useSessionState("skill_quiz_skill", null);
   
-  // Normal useState (these fetch from DB or are UI toggles)
   const [skills, setSkills] = useState([]);
   const [input, setInput] = useState("");
   const [adding, setAdding] = useState(false);
@@ -167,7 +166,15 @@ RULES:
           buffer += text;
           setCourses(prev => ({ ...prev, [skill.skill_name]: buffer }));
         },
-        onDone: () => setLoadingIdx(null),
+        onDone: async () => {
+          setLoadingIdx(null);
+          // SAVE TO HISTORY
+          await saveChatToHistory({
+            tool_name: "skill_courses",
+            title: `Courses: ${skill.skill_name}`.substring(0, 50),
+            messages: { prompt: skill.skill_name, response: buffer }
+          });
+        },
         onError: (err) => {
           console.error('[SkillTracker] Courses error:', err);
           setError('Failed to fetch courses. Please try again.');
@@ -379,7 +386,7 @@ RULES:
                 className="bg-card border border-border rounded-xl p-4 space-y-3">
                 <div className="flex items-center gap-3">
                   <div className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 ${isCompleted ? "bg-green-100 text-green-600" : "bg-secondary text-muted-foreground"}`}>
-                    {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : <BookOpen className="h-3.5w-3.5" />}
+                    {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : <BookOpen className="h-3.5 w-3.5" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className={`font-medium text-sm ${isCompleted ? "text-muted-foreground line-through" : ""}`}>

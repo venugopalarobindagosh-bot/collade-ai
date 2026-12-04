@@ -11,7 +11,8 @@ import ReactMarkdown from "react-markdown";
 import { motion } from "framer-motion";
 import PullToRefresh from "../components/PullToRefresh";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history"; // NEW
 
 const TOPICS = ["General", "Engineering", "Medicine", "Design", "Business", "Law", "Arts", "Technology", "Abroad Studies"];
 
@@ -36,13 +37,11 @@ export default function Community() {
   const { deductCredit } = useCredits();
   const [posts, setPosts] = useState([]);
   
-  // CHANGED TO useSessionState
   const [question, setQuestion] = useSessionState("comm_q", "");
   const [authorName, setAuthorName] = useSessionState("comm_auth", "");
   const [topic, setTopic] = useSessionState("comm_topic", "General");
   const [streamingText, setStreamingText] = useSessionState("comm_stream", "");
   
-  // Normal useState
   const [loading, setLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState(null);
   const [error, setError] = useState(null);
@@ -90,6 +89,13 @@ export default function Community() {
           try {
             const updated = await entities.MentorPost.update(created.id, { ai_answer: answerText });
             setPosts(prev => prev.map(p => p.id === created.id ? updated : p));
+
+            // SAVE TO HISTORY
+            await saveChatToHistory({
+              tool_name: "community",
+              title: askedQuestion.substring(0, 50),
+              messages: { prompt: askedQuestion, response: answerText }
+            });
 
             (async () => {
               try {
@@ -166,6 +172,13 @@ export default function Community() {
           try {
             const updated = await entities.MentorPost.update(post.id, { ai_answer: answerText });
             setPosts(prev => prev.map((p, i) => i === idx ? updated : p));
+
+            // SAVE TO HISTORY
+            await saveChatToHistory({
+              tool_name: "community",
+              title: post.question.substring(0, 50),
+              messages: { prompt: post.question, response: answerText }
+            });
           } catch (err) {
             console.error('[Community] Save regenerated answer failed:', err);
           }

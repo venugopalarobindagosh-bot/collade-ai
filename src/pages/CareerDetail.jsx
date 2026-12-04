@@ -3,7 +3,8 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { invokeLLMStream } from "@/api/llm";
 import { motion } from "framer-motion";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history";
 
 export default function CareerDetail() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -11,7 +12,6 @@ export default function CareerDetail() {
   const stream = urlParams.get("stream") || "";
   const level = urlParams.get("level") || "";
 
-  // We use the 'name' from the URL to make a unique key so different careers don't overwrite each other
   const cacheKey = `career_detail_${name}`;
 
   const [streamedText, setStreamedText] = useSessionState(cacheKey, "");
@@ -22,7 +22,6 @@ export default function CareerDetail() {
   useEffect(() => {
     if (!name) return;
 
-    // If we already have it saved in sessionStorage, don't fetch again!
     if (streamedText) {
       setLoading(false);
       return;
@@ -108,15 +107,24 @@ RULES:
 - NO JSON, NO code blocks`;
 
       try {
+        let buffer = "";
         await invokeLLMStream({
           prompt,
           onToken: (text) => {
+            buffer += text;
             setStreamedText(prev => prev + text);
             if (scrollRef.current) {
               scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
             }
           },
-          onDone: () => setLoading(false),
+          onDone: async () => {
+            setLoading(false);
+            await saveChatToHistory({
+              tool_name: "career_detail",
+              title: `Detail: ${name}`.substring(0, 50),
+              messages: { prompt: name, response: buffer }
+            });
+          },
           onError: (err) => {
             console.error('[CareerDetail] Error:', err);
             setError(err.message || 'Failed to load career details.');
@@ -131,7 +139,7 @@ RULES:
     };
 
     fetchDetail();
-  }, [name, stream, level, streamedText]); // Added streamedText to deps to prevent loop
+  }, [name, stream, level, streamedText]);
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">

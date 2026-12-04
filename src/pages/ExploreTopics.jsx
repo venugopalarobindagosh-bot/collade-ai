@@ -6,7 +6,8 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history";
 
 const TOPICS = [
   { name: "Artificial Intelligence & ML", emoji: "🤖" },
@@ -39,13 +40,11 @@ export default function ExploreTopics() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
   
-  // CHANGED TO useSessionState
   const [selectedTopic, setSelectedTopic] = useSessionState("exp_top_topic", null);
   const [streamedText, setStreamedText] = useSessionState("exp_top_text", "");
   const [parsedItems, setParsedItems] = useSessionState("exp_top_items", []);
   const [searchQuery, setSearchQuery] = useSessionState("exp_top_query", "");
   
-  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
@@ -119,7 +118,16 @@ RULES:
             scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
           }
         },
-        onDone: () => setLoading(false),
+        onDone: async () => {
+          setLoading(false);
+          const guide = buffer.split("[ CAREER CARDS ]")[0] || "";
+          const items = extractCardsFromMarker(buffer);
+          await saveChatToHistory({
+            tool_name: "explore_topics",
+            title: `Topic: ${topic}`.substring(0, 50),
+            messages: { prompt: topic, response: guide, cards: items }
+          });
+        },
         onError: (err) => {
           console.error('[ExploreTopics] Error:', err);
           setError(err.message || 'Failed to find careers. Please try again.');
@@ -207,7 +215,6 @@ RULES:
         </motion.div>
       )}
 
-      {/* PART 1 — Detailed guide */}
       {guideText && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -224,7 +231,6 @@ RULES:
         </motion.div>
       )}
 
-      {/* PART 2 — Career cards */}
       {parsedItems.length > 0 && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
           <div className="flex items-center justify-between">

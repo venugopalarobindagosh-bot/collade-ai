@@ -7,7 +7,8 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history";
 
 const POPULAR_LOCATIONS = [
   { name: "Tokyo, Japan", emoji: "🗼" },
@@ -28,13 +29,11 @@ export default function DreamLocation() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
   
-  // CHANGED TO useSessionState
   const [location, setLocation] = useSessionState("dream_loc_input", "");
   const [selectedLocation, setSelectedLocation] = useSessionState("dream_loc_selected", null);
   const [streamedText, setStreamedText] = useSessionState("dream_loc_text", "");
   const [parsedItems, setParsedItems] = useSessionState("dream_loc_items", []);
   
-  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
@@ -110,7 +109,16 @@ RULES:
             scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
           }
         },
-        onDone: () => setLoading(false),
+        onDone: async () => {
+          setLoading(false);
+          const guide = buffer.split("[ CAREER CARDS ]")[0] || "";
+          const items = extractCareersFromMarker(buffer);
+          await saveChatToHistory({
+            tool_name: "dream_location",
+            title: `Location: ${loc}`.substring(0, 50),
+            messages: { prompt: loc, response: guide, cards: items }
+          });
+        },
         onError: (err) => {
           console.error("[DreamLocation] Error:", err);
           setError(err.message || "Failed to fetch location data.");

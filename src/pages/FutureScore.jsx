@@ -7,7 +7,8 @@ import SectionHeader from "../components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history"; // NEW
 
 const POPULAR = [
   "Software Engineering", "Medicine", "Law", "Data Science", "Architecture",
@@ -19,12 +20,10 @@ export default function FutureScore() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
   
-  // CHANGED TO useSessionState
   const [query, setQuery] = useSessionState("future_score_query", "");
   const [streamedText, setStreamedText] = useSessionState("future_score_text", "");
   const [parsedItems, setParsedItems] = useSessionState("future_score_items", []);
   
-  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
@@ -107,7 +106,16 @@ RULES:
             scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
           }
         },
-        onDone: () => setLoading(false),
+        onDone: async () => {
+          setLoading(false);
+          const guide = buffer.split("[ SCORECARDS ]")[0] || "";
+          const items = extractScorecardsFromMarker(buffer);
+          await saveChatToHistory({
+            tool_name: "future_score",
+            title: `Score: ${q}`.substring(0, 50),
+            messages: { prompt: q, response: guide, cards: items }
+          });
+        },
         onError: (err) => {
           console.error('[FutureScore] Error:', err);
           setError(err.message || 'Failed to analyze.');

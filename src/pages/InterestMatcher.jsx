@@ -7,7 +7,8 @@ import SectionHeader from "../components/SectionHeader";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history";
 
 const SUGGESTIONS = [
   "Drawing", "Coding", "Cooking", "Photography", "Writing", "Music", "Dancing",
@@ -21,13 +22,11 @@ export default function InterestMatcher() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
   
-  // CHANGED TO useSessionState
   const [interests, setInterests] = useSessionState("int_mat_interests", []);
   const [inputVal, setInputVal] = useSessionState("int_mat_input", "");
   const [streamedText, setStreamedText] = useSessionState("int_mat_text", "");
   const [parsedItems, setParsedItems] = useSessionState("int_mat_items", []);
   
-  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
@@ -117,7 +116,16 @@ RULES:
             scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
           }
         },
-        onDone: () => setLoading(false),
+        onDone: async () => {
+          setLoading(false);
+          const guide = buffer.split("[ CAREER CARDS ]")[0] || "";
+          const items = extractCareersFromMarker(buffer);
+          await saveChatToHistory({
+            tool_name: "interest_matcher",
+            title: `Interests: ${interests.join(", ")}`.substring(0, 50),
+            messages: { prompt: interests.join(", "), response: guide, cards: items }
+          });
+        },
         onError: (err) => {
           console.error('[InterestMatcher] Error:', err);
           setError(err.message || 'Failed to find career matches. Please try again.');

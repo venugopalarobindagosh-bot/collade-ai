@@ -7,7 +7,8 @@ import SectionHeader from "@/components/SectionHeader";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import SmartMarkdown from "../components/SmartMarkdown";
-import { useSessionState } from "@/hooks/useSessionState"; // NEW
+import { useSessionState } from "@/hooks/useSessionState";
+import { saveChatToHistory } from "@/api/history";
 
 const STREAMS = ["Technology", "Healthcare", "Business", "Arts & Design", "Science", "Law", "Education", "Engineering"];
 
@@ -15,12 +16,10 @@ export default function Trends() {
   const { deductCredit } = useCredits();
   const navigate = useNavigate();
   
-  // CHANGED TO useSessionState
   const [selectedStream, setSelectedStream] = useSessionState("trends_stream", null);
   const [streamedText, setStreamedText] = useSessionState("trends_text", "");
   const [parsedItems, setParsedItems] = useSessionState("trends_items", []);
   
-  // Normal useState
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const scrollRef = useRef(null);
@@ -96,7 +95,16 @@ RULES:
             scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
           }
         },
-        onDone: () => setLoading(false),
+        onDone: async () => {
+          setLoading(false);
+          const guide = buffer.split("[ CAREER CARDS ]")[0] || "";
+          const items = extractCareersFromMarker(buffer);
+          await saveChatToHistory({
+            tool_name: "trends",
+            title: `Trends: ${stream}`.substring(0, 50),
+            messages: { prompt: stream, response: guide, cards: items }
+          });
+        },
         onError: (err) => {
           console.error('[Trends] Error:', err);
           setError(err.message || 'Failed to fetch trends. Please try again.');
